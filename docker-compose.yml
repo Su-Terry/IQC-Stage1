@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  dispatcher:
+    build: .
+    container_name: iqc_dispatcher
+    command: python -m src.dispatcher.main --continuous --generation-interval 2.0
+    ports:
+      - "5555:5555"  # ZeroMQ task distribution port
+      - "5556:5556"  # ZeroMQ result collection port
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      - ZEROMQ_ROUTER_PORT=5555
+      - ZEROMQ_PUB_PORT=5556
+    networks:
+      - iqc_network
+    depends_on:
+      - database
+
+  worker1:
+    build: .
+    container_name: iqc_worker1
+    command: python -m src.worker.main --host dispatcher --worker-id worker1
+    volumes:
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+    networks:
+      - iqc_network
+    depends_on:
+      - dispatcher
+
+  worker2:
+    build: .
+    container_name: iqc_worker2
+    command: python -m src.worker.main --host dispatcher --worker-id worker2
+    volumes:
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+    networks:
+      - iqc_network
+    depends_on:
+      - dispatcher
+
+  worker3:
+    build: .
+    container_name: iqc_worker3
+    command: python -m src.worker.main --host dispatcher --worker-id worker3
+    volumes:
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+    networks:
+      - iqc_network
+    depends_on:
+      - dispatcher
+
+  database:
+    image: alpine:latest
+    container_name: iqc_database
+    command: sh -c "mkdir -p /data && touch /data/alpha_results.db && tail -f /dev/null"
+    volumes:
+      - ./data:/data
+    networks:
+      - iqc_network
+
+networks:
+  iqc_network:
+    driver: bridge
+
+volumes:
+  data:
+  logs:
